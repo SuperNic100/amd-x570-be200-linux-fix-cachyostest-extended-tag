@@ -1,0 +1,13 @@
+Official ISO verified SHA256:
+bb9d4c4091ef6445e78f1a67052d9d3f22bdff2608f3b2e226bac99bb0b708ec
+Official 7.3.5-2 tar verified BLAKE2b:
+34499a44a378dd7a330f2fa821ebdef10f477af461e1e40f193a85c188133627c885ddd636693c4ec895c1e22ffe6d0378948ee6c51a6d9a36dca262784f916a
+Official kernel recipe revision:
+6c4d2ba46a5ed60c88c7d49c77b0fd1c500c2df5
+V2 patch applied from actual tarball via patch --fuzz=0:
+patching file arch/x86/pci/fixup.c
+patching file drivers/pci/probe.c
+Hunk #1 succeeded at 2272 (offset -6 lines).
+Hunk #2 succeeded at 2279 (offset -6 lines).
+DECLARE_PCI_FIXUP_EARLY(PCI_VENDOR_ID_AMD, 0x1483, pci_amd_tag_quirk);
+DECLARE_PCI_FIXUP_EARLY(PCI_VENDOR_ID_AMD, 0x57a3, pci_amd_tag_quirk);

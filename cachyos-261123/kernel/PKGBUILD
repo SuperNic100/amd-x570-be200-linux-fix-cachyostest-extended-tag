@@ -1,0 +1,67 @@
+# Remaster-only package for CachyOS Desktop 261123.
+# Source pinned to the official 7.3.5-2 kernel recipe (commit
+# 6c4d2ba46a5ed60c88c7d49c77b0fd1c500c2df5). Build all in-tree modules.
+pkgname=linux-cachyos-be200
+pkgver=7.3.5
+pkgrel=2.1
+pkgdesc="Experimental CachyOS 7.3.5 kernel with AMD 1483/57a3 Extended Tags workaround"
+arch=('x86_64')
+url='https://github.com/CachyOS/linux'
+license=('GPL-2.0-only')
+depends=('coreutils' 'kmod' 'initramfs')
+makedepends=('bc' 'binutils' 'clang' 'llvm' 'lld' 'cpio' 'gettext' 'glibc'
+             'libelf' 'libgcc' 'openssl' 'pahole' 'perl' 'python' 'rust'
+             'rust-bindgen' 'rust-src' 'tar' 'xxhash' 'xz' 'zlib' 'zstd')
+options=('!strip' '!debug' '!lto')
+_sourcever=cachyos-7.3.5-2
+source=(
+  "https://github.com/CachyOS/linux/releases/download/${_sourcever}/${_sourcever}.tar.gz"
+  'iso.config'
+  'BE200-AMD1483-57A3-ExtendedTags.patch'
+)
+# First checksum is taken from the pinned official PKGBUILD, the others
+# authenticate the config extracted from the verified ISO and our V2 patch.
+b2sums=(
+  '34499a44a378dd7a330f2fa821ebdef10f477af461e1e40f193a85c188133627c885ddd636693c4ec895c1e22ffe6d0378948ee6c51a6d9a36dca262784f916a'
+  '571489c3c1446a9e37790ddee2f711ddb2a2f5058058acaa14295ae489e02e675b2c3266e163e226bcb21a7f9427e28e68cd56aa35c995a23b482c5ab995d307'
+  'eb68572086bd8ba07ad091c47b086de2436eb6963905dcd87297882faaee5c4db6693d073ec6ad6739f147963fcc7339a77fec1ef752eea3f2bb2598f9708fa7'
+)
+export KBUILD_BUILD_HOST=be200-remaster
+export KBUILD_BUILD_USER=be200
+prepare() {
+  cd "${_sourcever}"
+  patch --batch --forward --fuzz=0 -p1 < "$srcdir/BE200-AMD1483-57A3-ExtendedTags.patch"
+  cp "$srcdir/iso.config" .config
+  printf '%s\n' '-2.1' > localversion.10-pkgrel
+  printf '%s\n' '-cachyos-be200' > localversion.20-pkgname
+  # Keep ThinLTO, Rust, BTF and stock hardware support. Original distributor
+  # profiling data isn't supplied with the ISO. Don't claim to reproduce it.
+  scripts/config --set-str LOCALVERSION '' -d LOCALVERSION_AUTO \
+    -d AUTOFDO_CLANG -d PROPELLER_CLANG
+  make LLVM=1 olddefconfig
+  for flag in MODULES EFI_STUB PCI PCIEPORTBUS USB_XHCI_HCD SQUASHFS OVERLAY_FS IWLWIFI IWLMLD BT_HCIBTUSB DRM_AMDGPU BLK_DEV_NVME SATA_AHCI; do
+    grep -Eq "^CONFIG_${flag}=[ym]$" .config || { echo "Required config missing: $flag" >&2; return 1; }
+  done
+  grep -qx 'CONFIG_LTO_CLANG_THIN=y' .config || { echo "ThinLTO missing" >&2; return 1; }
+  # Abort rather than silently drop Rust/BTF due to incompatible toolchain.
+  grep -qx 'CONFIG_RUST=y' .config || { echo "Rust support missing; check toolchain" >&2; return 1; }
+  grep -qx 'CONFIG_DEBUG_INFO_BTF=y' .config || { echo "BTF missing; check pahole" >&2; return 1; }
+  make -s LLVM=1 kernelrelease > version
+  case "$(cat version)" in *-cachyos-be200) ;; *) echo "Unexpected kernel release"; return 1;; esac
+}
+build() {
+  cd "${_sourcever}"
+  make LLVM=1 -j"${BE200_JOBS:-8}" all
+}
+package() {
+  cd "${_sourcever}"
+  local rel="$(cat version)" modulesdir="$pkgdir/usr/lib/modules/$(cat version)"
+  install -Dm644 "$(make -s LLVM=1 image_name)" "$modulesdir/vmlinuz"
+  printf '%s\n' "$pkgname" | install -Dm644 /dev/stdin "$modulesdir/pkgbase"
+  ZSTD_CLEVEL=15 make LLVM=1 INSTALL_MOD_PATH="$pkgdir/usr" INSTALL_MOD_STRIP=1 DEPMOD=/doesnt/exist modules_install
+  rm -f "$modulesdir/build" "$modulesdir/source"
+  install -Dm644 .config "$pkgdir/usr/share/doc/$pkgname/kernel.config"
+  install -Dm644 "$srcdir/BE200-AMD1483-57A3-ExtendedTags.patch" "$pkgdir/usr/share/doc/$pkgname/v2.patch"
+  test -s "$modulesdir/vmlinuz"
+  test -d "$modulesdir/kernel/drivers/net/wireless/intel/iwlwifi"
+}

@@ -1,0 +1,55 @@
+Subject: [EXPERIMENTAL V2] PCI: Prevent enabling Extended Tags on AMD 1022:1483 and 1022:57a3
+
+Original experimental patch by Bjorn Helgaas, posted 2026-12-11:
+https://lore.kernel.org/linux-pci/20261211214652.GA2058815@bhelgaas/
+
+Recreated from the published patch for the CachyOS linux cachyos-7.3.8-1 source.
+Linux kernel license: GPL-2.0-only (as applicable to the source files).
+V2 adds the X570 downstream bridge ID 1022:57a3 to the original quirk.
+It applies to ALL matching bridges, not only PCI address 03:06.0.
+This is a diagnostic workaround, not a confirmed X570 fix.
+
+diff --git a/arch/x86/pci/fixup.c b/arch/x86/pci/fixup.c
+index 795d81c..e06c8c0 100644
+--- a/arch/x86/pci/fixup.c
++++ b/arch/x86/pci/fixup.c
+@@ -334,6 +334,14 @@ DECLARE_PCI_FIXUP_EARLY(PCI_VENDOR_ID_INTEL, 0x0db7, pci_xeon_x2_bifurc_quirk);
+ DECLARE_PCI_FIXUP_EARLY(PCI_VENDOR_ID_INTEL, 0x0db8, pci_xeon_x2_bifurc_quirk);
+ DECLARE_PCI_FIXUP_EARLY(PCI_VENDOR_ID_INTEL, 0x0db9, pci_xeon_x2_bifurc_quirk);
+ 
++static void pci_amd_tag_quirk(struct pci_dev *pdev)
++{
++	pdev->devcap &= ~PCI_EXP_DEVCAP_EXT_TAG;
++	pci_info(pdev, "Disabling Extended Tags to work around erratum\n");
++}
++DECLARE_PCI_FIXUP_EARLY(PCI_VENDOR_ID_AMD, 0x1483, pci_amd_tag_quirk);
++DECLARE_PCI_FIXUP_EARLY(PCI_VENDOR_ID_AMD, 0x57a3, pci_amd_tag_quirk);
++
+ /*
+  * Fixup to mark boot BIOS video selected by BIOS before it changes
+  *
+diff --git a/drivers/pci/probe.c b/drivers/pci/probe.c
+index 46121c2..16a6576 100644
+--- a/drivers/pci/probe.c
++++ b/drivers/pci/probe.c
+@@ -2278,7 +2278,6 @@ static void pci_configure_mps(struct pci_dev *dev)
+ int pci_configure_extended_tags(struct pci_dev *dev, void *ign)
+ {
+ 	struct pci_host_bridge *host;
+-	u32 cap;
+ 	u16 ctl;
+ 	int ret;
+ 
+@@ -2286,11 +2285,7 @@ int pci_configure_extended_tags(struct pci_dev *dev, void *ign)
+ 	if (!pci_is_pcie(dev) || dev->is_virtfn)
+ 		return 0;
+ 
+-	ret = pcie_capability_read_dword(dev, PCI_EXP_DEVCAP, &cap);
+-	if (ret)
+-		return 0;
+-
+-	if (!(cap & PCI_EXP_DEVCAP_EXT_TAG))
++	if (!(dev->devcap & PCI_EXP_DEVCAP_EXT_TAG))
+ 		return 0;
+ 
+ 	ret = pcie_capability_read_word(dev, PCI_EXP_DEVCTL, &ctl);
