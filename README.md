@@ -4,13 +4,13 @@ A documented hardware compatibility investigation and reproducible kernel-build 
 
 > [!IMPORTANT]
 > **Experimental, not an official AMD, Intel, ASUS, CachyOS or Linux kernel fix.**
-> The minimal patched 7.3.8 diagnostic environment found the adapter, initialized
-> its driver, and scanned wireless networks on one physical X570 system.
-> The full patched CachyOS kernel package compiled successfully. The first ISO
-> remaster failed at the chroot package-install step; a script correction is
-> included here. The corrected remaster, desktop boot and stability tests
-> are still pending.
-> Do not install this on a production system or replace a working kernel.
+> **Live desktop milestone (2027-01-01):** a full remastered CachyOS 261123
+> USB image booted on the reported physical X570 system using
+> `7.3.5-2.1-cachyos-be200`. Wi-Fi enumeration, network association, Internet
+> traffic, and Bluetooth device connectivity succeeded in the documented session.
+> Repeated cold/warm boots, cross-OS recovery, storage/GPU regression testing,
+> installed-system integration and long-term stability remain unverified.
+> This is a live-test recipe, not an installation recommendation.
 
 ## Why this exists
 
@@ -33,12 +33,33 @@ workaround restored enumeration and made wireless scanning possible.
 | Stock CachyOS LTS 6.18.64-1 | Not listed | Desktop booted; Wi-Fi unavailable |
 | V1: 7.3.8 diagnostic, 1483 only | Not found | Diagnostic booted |
 | V2: 7.3.8 diagnostic, 1483 + 57a3 | **Present** | iwlwifi bound; wlan0 created; scan returned networks |
-| V2: full CachyOS 261123 desktop | Pending | Kernel package built; corrected ISO remaster and desktop test pending |
-| Association, traffic, sustained performance, cold/warm stability | Pending | Not yet demonstrated on this X570 system |
+| V2: full CachyOS 261123 desktop | **Present** | Corrected remaster completed; native desktop, iwlwifi and wlan0 confirmed |
+| V2 desktop Wi-Fi association and Internet traffic | **Passed** | Two MLO links listed (5 and 6 GHz); 320 MHz; 10/10 public ICMP replies |
+| V2 desktop Bluetooth | **Passed** | Owner reports device initialization and successful Bluetooth connections |
+| Cold/warm repeatability, storage/GPU regressions, sustained performance and installed-system support | Pending | Not established by the documented session |
 
 These are observations on one machine, not a controlled characterization of
 every AMD board. Read [the test record](diagnostics/observations.md) for the
 scope and limitations.
+
+### Native desktop network evidence (2027-01-01)
+
+| Observation | Result |
+| --- | --- |
+| Kernel release | `7.3.5-2.1-cachyos-be200` |
+| PCI endpoint | `05:00.0` / `8086:272b` |
+| Driver / interface | `iwlwifi` / `wlan0` |
+| MLO link frequencies | 5240 MHz and 6055 MHz |
+| Reported TX PHY rate | 2305.6 Mbit/s, 320 MHz, EHT, 2 spatial streams |
+| Reported signal | -40 dBm |
+| Internet ICMP test | 10/10 replies, 0% loss, 16.101 ms average RTT |
+| Interface counters | 2.85 GB RX / 0.98 GB TX (cumulative, not a throughput benchmark) |
+
+Seven early Extended Tags fixup messages were observed, including downstream
+bridge `03:06.0`. The filtered kernel log did not show the previous xHCI/AHCI
+failure signatures. The wireless statistics establish connectivity and listed
+MLO links, not simultaneous traffic on both links or a measured application
+throughput. No private network identifiers or raw screenshots are included.
 
 ## The patch
 
@@ -69,9 +90,12 @@ See [technical notes](docs/TECHNICAL.md) and [the V1 reference patch](patches/BE
 The complete experimental remaster recipe is in
 [`cachyos-261123/`](cachyos-261123/README.md). It takes the original verified
 CachyOS Desktop 261123 ISO, builds the exact 7.3.5-2 source release with the V2
-patch, creates a distinct kernel package, and attempts to add a new boot
-entry with its own matching modules and initramfs. Both stock kernel choices
-remain available.
+patch, creates a distinct kernel package, and adds a new boot entry with its
+own matching modules and initramfs. Both stock kernel choices remain
+available. The corrected remaster script completed successfully in the
+reported build; the resulting image passed the documented native live test.
+An online installation may fetch a stock kernel, so this does not yet
+provide a validated installed-system workflow.
 
 Prerequisites: a **disposable** x86-64 Arch Linux WSL2 distribution or Linux VM,
 a compatible compiler/toolchain, internet access, private bind mounts, minimum

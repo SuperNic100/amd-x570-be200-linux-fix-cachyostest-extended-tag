@@ -3,7 +3,24 @@
 This changelog describes the initial investigation and repository snapshot.
 It does not imply an upstream release.
 
-## Unreleased — initial public-ready snapshot (2027-01-01)
+## Unreleased — successful native live desktop test (2027-01-01)
+
+- Corrected remaster completed on Arch WSL2, producing a full bootable desktop
+  ISO with kernel release `7.3.5-2.1-cachyos-be200`.
+- The physical ASUS X570 system booted the patched live desktop, detected the
+  BE200 at `05:00.0`, bound iwlwifi, and connected to a Wi-Fi 7 network.
+- Reported MLO links at 5240 and 6055 MHz, 320 MHz TX channel width,
+  2305.6 Mbit/s PHY rate and -40 dBm signal.
+- Internet ICMP test returned 10/10 responses (0% loss); interface counters
+  showed 2.85 GB RX and 0.98 GB TX.
+- Bluetooth initialization and device connections succeeded (owner report).
+- Early fixups logged for seven matching ports, including `03:06.0`; prior
+  xHCI/AHCI failure signatures not shown in the filtered log.
+- Update documented status, preserving the experimental classification.
+  Cold/warm repeatability, cross-OS recovery, regression testing and persistent
+  installation have not yet been verified. No binary release is claimed.
+
+## Initial repository snapshot (2027-01-01)
 
 - Preserve the tested V2 kernel source patch and its original provenance.
 - Add the exact CachyOS 261123 kernel configuration and checksum-pinned
@@ -16,8 +33,8 @@ It does not imply an upstream release.
   failed when the local package could not be read within the chroot.
 - Correct the remaster script to pass package and initramfs through persistent
   /var/tmp staging paths instead of /tmp. Validate Bash syntax and simulated
-  chroot file handoff. Real corrected remaster and physical desktop validation
-  remain pending; no binary distribution or installed kernel claimed.
+  chroot file handoff. Corrected remaster and physical desktop validation
+  were still pending at that initial snapshot (see the newer entry above).
 
 ## Diagnostic V2 (2027-01-01)
 
