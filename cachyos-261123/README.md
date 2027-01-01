@@ -1,14 +1,17 @@
 # BE200 Bridge V2 — CachyOS Desktop 261123 remaster kit
 
-**Status:** experimental live-boot test only. This is the build kit, not an already compiled ISO.
+**Status (2027-01-01):** experimental live desktop test succeeded on one reported X570 system. This repository contains the build recipe, not a compiled ISO. Installation and repeated stability testing remain pending.
 
 The previously successful 7.3.8 V2 diagnostic kernel exposed the Intel BE200
 (8086:272b), loaded iwlwifi firmware, created wlan0, and scanned nearby networks.
 The same V2 source changes have now been applied with zero fuzz to authentic
 CachyOS 7.3.5-2 release source. The full desktop kernel package, linux-cachyos-be200 7.3.5-2.1, compiled
 successfully on Arch WSL2 on January 1, 2027. The first remaster stopped at
-local package installation; the corrected remaster and physical desktop boot
-remain pending (see the [test matrix](../diagnostics/observations.md)).
+local package installation; the corrected remaster completed and the resulting
+live USB booted on the reported X570 system. The BE200 associated with a Wi-Fi
+network, transferred Internet traffic, and Bluetooth devices connected.
+See the [test matrix](../diagnostics/observations.md) for the measured results
+and remaining validation.
 
 ## Use your original Windows download
 
@@ -88,8 +91,10 @@ passed temporary files through the chroot's `/tmp`, which arch-chroot can
 cover with a temporary mount. The correction uses a unique directory inside
 the extracted root filesystem's `/var/tmp` for both the local package and the
 generated initramfs, deleting those files before recompressing the filesystem.
-The new remaster starts from the original ISO and accepts the existing package;
-it has passed syntax/path regression checks but awaits an end-to-end run.
+The new remaster starts from the original ISO and accepts the existing package.
+The corrected script passed syntax/path regression checks and subsequently
+completed the end-to-end remaster on the reported Arch WSL2 environment.
+The resulting image successfully booted on the physical X570 system.
 
 A failed build is not a usable ISO. A partial ISO ends with .part; do not flash
 it. Temporary staging directories, their printed locations and build logs are
@@ -162,7 +167,9 @@ kernel packaging and update management are a separate follow-up.
   ISO UUID. The smoke-test image also reached the new GRUB menu entry under
   QEMU/OVMF, and GRUB attempted to boot it. That smoke test deliberately used stock kernel/initramfs bytes,
   not a compiled patched kernel. It is not the deliverable and is not suitable
-  for BE200 use. The full package compiled on the reported Arch WSL2 environment;
-  initial rootfs extraction succeeded, but chroot installation, final patched
-  ISO and physical desktop functionality remain unverified following the
-  remaster correction.
+  for BE200 use. Separately, the full package compiled on the reported Arch
+  WSL2 environment; the corrected remaster completed, and the actual patched
+  desktop boot, Wi-Fi association and Internet traffic, and Bluetooth
+  connectivity were demonstrated on the physical test machine. Repeatability,
+  storage/GPU regression tests, installed-system support and long-term
+  stability remain pending.
