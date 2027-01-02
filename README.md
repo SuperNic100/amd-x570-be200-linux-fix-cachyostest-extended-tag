@@ -10,6 +10,11 @@ A documented hardware compatibility investigation and reproducible kernel-build 
 > traffic, and Bluetooth device connectivity succeeded in the documented session.
 > Repeated cold/warm boots, cross-OS recovery, storage/GPU regression testing,
 > installed-system integration and long-term stability remain unverified.
+> **Security, privacy and performance impact: unknown.** No formal security
+> review, isolation validation or controlled comparative performance
+> benchmarking has been completed. The successful live session does not
+> establish that the workaround is safe or performance-neutral.
+> See the [planned validation and risk assessment](docs/VALIDATION-PLAN.md).
 > This is a live-test recipe, not an installation recommendation.
 
 ## Why this exists
@@ -85,6 +90,35 @@ other functions' TLPs, so no specific tag corruption mechanism is asserted.
 
 See [technical notes](docs/TECHNICAL.md) and [the V1 reference patch](patches/BE200-AMD-1483-ExtendedTags.v1.patch).
 
+## Planned security, performance and regression validation
+
+The current V2 workaround matches multiple AMD PCIe ports, so validation
+must extend beyond Wi-Fi. The following are **planned tests**, not results.
+
+| Area | Planned validation | Status |
+| --- | --- | --- |
+| Security / privacy | Source review, effective IOMMU/DMA isolation and ACS configuration, kernel mitigations, Wi-Fi security and kernel/package integrity | Not assessed |
+| PCIe correctness | Actual Extended Tag control state at boot and after resume, firmware-initialized tags, error handling and a narrower quirk | Pending |
+| Wi-Fi performance | Repeated LAN throughput, latency, jitter, loss, reconnect and Wi-Fi/Bluetooth coexistence tests | Pending |
+| GPU and storage | Matched graphics workloads, PCIe link negotiation, read-only NVMe/SATA performance and data-integrity checks | Pending |
+| Reliability | Repeated cold/warm boots, idle/load, suspend/resume where safe, USB/BT and Windows warm-reboot behavior | Pending |
+| Maintenance | Separate kernel package, matching modules/initramfs, boot fallback, rebuilds and security updates | Pending |
+| Independent review | Additional boards, upstream Linux PCI review and documented limitations | Pending |
+
+Extended Tags are PCIe transaction identifiers, not a security or privacy
+control. Reducing requester tag capacity may reduce concurrency on some
+workloads, even if the link still negotiates the same speed and width. The
+patch does not intentionally alter IOMMU, ACS, encryption or authentication,
+but actual runtime security and cross-device effects have not been assessed.
+Neither the observed 2305.6 Mbit/s PHY rate nor the short ping test is a
+comparative performance benchmark.
+
+We intend to compare closely matched stock and patched builds where that is
+safe and feasible. The stock BE200 Wi-Fi function did not enumerate on the
+reported system, so stock Wi-Fi throughput on this hardware is unavailable
+as a baseline. See the [validation plan](docs/VALIDATION-PLAN.md) for
+comparison criteria, non-destructive procedures and reporting requirements.
+
 ## Reproduce the CachyOS test
 
 The complete experimental remaster recipe is in
@@ -148,6 +182,7 @@ data. See [CONTRIBUTING.md](CONTRIBUTING.md).
 - [Technical explanation and topology](docs/TECHNICAL.md)
 - [Sanitized observations and test matrix](diagnostics/observations.md)
 - [Read-only validation protocol](docs/TESTING.md)
+- [Planned security, performance and regression validation](docs/VALIDATION-PLAN.md)
 - [CachyOS build and remaster recipe](cachyos-261123/README.md)
 - [Source attribution and license notices](NOTICE.md)
 - [Changelog](CHANGELOG.md)

@@ -3,6 +3,19 @@
 This changelog describes the initial investigation and repository snapshot.
 It does not imply an upstream release.
 
+## Unreleased — planned security, performance and regression validation (2027-01-01)
+
+- Explicitly mark cybersecurity, privacy and comparative performance impact
+  as unknown; no formal audit or controlled benchmark has been completed.
+- Add a staged validation plan covering actual tag control state, effective
+  isolation, firmware/boot-state edge cases, network performance, GPU and
+  storage regressions, controller reliability, and kernel update safety.
+- Distinguish the successful native live session from planned tests and
+  define matched comparison, sanitized reporting and stop criteria.
+- Document the limitations of the cached-capability mask and the potential
+  effects on unrelated matching ports. No kernel, firmware, patch, build
+  script or package changes; no new hardware results claimed.
+
 ## Unreleased — successful native live desktop test (2027-01-01)
 
 - Corrected remaster completed on Arch WSL2, producing a full bootable desktop

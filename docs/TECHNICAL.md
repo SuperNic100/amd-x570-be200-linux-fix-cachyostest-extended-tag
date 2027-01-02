@@ -72,6 +72,22 @@ The observed V2 diagnostic showed ExtTag disabled in Device Control on the
 root and affected downstream bridge, whereas the upstream switch still had
 ExtTag enabled.
 
+### Configuration correctness questions
+
+In the tested source, the new cached-capability check returns before reading
+Device Control and before the stock `host->no_ext_tags` branch. Consequently,
+a matching function whose firmware already enabled Extended Tags may retain
+that control state; the patch can also bypass the stock branch that would
+otherwise clear the control bit on that function when the host policy
+requires it. This is a source-level review finding, not an observed failure
+or proven vulnerability. The early fixup log proves the cached mask ran, not
+that the hardware control bit was cleared.
+
+Read-only inspection of `lspci -vv` can distinguish the advertised hardware
+capability (DevCap ExtTag) from the actual enable bit (DevCtl ExtTag). Boot,
+warm reboot and resume behavior need review before asserting that the
+workaround consistently disables the feature across firmware states.
+
 ## Failure patterns
 
 - Older kernels failed to complete boot with the BE200 installed; later
@@ -94,7 +110,25 @@ not necessarily related to Wi-Fi. Fewer available outstanding tags on some
 requesters could affect performance. It does not impose lower PCIe link
 speed or disable Wi-Fi 7. The exact performance cost has not been measured.
 
-Before recommending to upstream or other users, test the full desktop and
-repeat cold/warm boots, verify other controllers and GPU performance, test
-association and traffic, document BIOS and kernel versions, and consider
-a narrower board-specific match if the evidence supports it.
+The full patched desktop has now booted, associated with Wi-Fi, exchanged
+traffic and connected Bluetooth devices on one system. This demonstrates
+functionality, not comparative performance, long-term stability, or safety.
+
+## Security and privacy assessment — pending
+
+Extended Tags identify outstanding PCIe requests and completions. They are
+not encryption, authentication or DMA-access permissions. This patch does
+not intentionally modify IOMMU mappings/policies, ACS controls, Wi-Fi
+authentication or encryption, kernel mitigations, or application privacy
+settings. However, the effective security and privacy impact is **unknown**.
+The broad quirk and altered generic configuration path warrant review of
+isolation, error recovery, resume, data integrity, and the custom kernel's
+build/signing/update chain. No security audit or proof of unchanged isolation
+has been completed.
+
+The [validation plan](VALIDATION-PLAN.md) records planned tests, safety
+limits, baseline constraints, and open code-review questions. Independent
+review and reproducible results are needed before broad recommendations.
+Where safely feasible, a downstream-only or more narrowly scoped variant
+could establish which ports actually require the workaround; neither has
+been validated yet.

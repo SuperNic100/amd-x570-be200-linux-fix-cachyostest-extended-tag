@@ -6,6 +6,12 @@ Do not mount or write important internal filesystems during experimental
 boot testing. This project does not authorize installing a new operating
 system or replacing a working bootloader.
 
+For the expanded planned security, privacy, performance and regression
+matrix, see [VALIDATION-PLAN.md](VALIDATION-PLAN.md). No formal audit,
+controlled performance comparison or installed-system validation has been
+completed. Start with this non-invasive protocol; do not repeat earlier
+failure-inducing experiments for the sake of a baseline.
+
 ## 1. Before booting
 
 - Verify original ISO SHA-256 and completed output SHA-256.
@@ -60,7 +66,8 @@ hostnames, IPs, serial numbers and personal paths have been removed.
 3. Verify USB input and Bluetooth pairing.
 4. Verify SATA/NVMe controllers remain visible without writing to disks.
 5. Check GPU negotiated link and rendering stability under ordinary use.
-6. Repeat at least several cold and warm boots; keep conditions consistent.
+6. Target at least three cold and three warm boots; keep conditions consistent
+   and report each trial, including failures or blocked tests.
 7. Stop tests immediately if controller timeouts, disconnects, AHCI
    unavailability, resets or filesystem errors occur.
 
@@ -85,6 +92,11 @@ multiple controllers become unavailable after a rescan.
 | USB/SATA/NVMe / GPU status | |
 | Applicable sanitized errors | |
 | Number of successful/failed trials | |
+| Baseline kernel/config/firmware, if safe to compare | |
+| Actual Extended Tag DevCtl states (not only fixup messages) | |
+| Security and integrity observations (not a security certification) | |
+| Throughput / latency method, repeated results and limitations | |
+| Skipped/blocked tests and reason | |
 
 The installer may install a stock distribution kernel rather than this
 experimental kernel. No installation/automatic-update integration is
